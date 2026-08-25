@@ -1,0 +1,11 @@
+# Dev screenshots (throwaway captures from the live image)
+tools/shot_*.png
+
+# Python bytecode / caches from the build scripts
+__pycache__/
+*.pyc
+
+# Local runtime artifacts (documents, Soil DBs, Fuel snapshots)
+*.paw
+*.fuel
+pharoffice-data/
