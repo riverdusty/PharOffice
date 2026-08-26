@@ -128,11 +128,10 @@ Writer reads and writes native **OpenDocument `.odt`** via the
 [Pharo OpenDocument (POD)](https://github.com/riverdusty/Pharo-OpenDocument) engine
 — `.odt` is the **interchange** format, while `.paw`/Soil stay the internal library.
 *Save as ODF…* calls `WriterDocument>>exportOdtTo:` (POD consumes the live `Text`
-directly, mapping emphasis + colour to ODF spans). *Open ODF…* calls
-`WriterDocument class>>openOdt:`, which uses POD's `asPharoText` for full formatting
-when present and otherwise loads plain text — so Open works today and upgrades
-automatically once that POD method lands. Font family, size and paragraph alignment
-are round-trip gaps still being closed in the POD importer.
+directly). *Open ODF…* calls `WriterDocument class>>openOdt:`, which rebuilds a
+`Text` from the `.odt` via POD's `asPharoText`. The full round-trip
+(`Text → .odt → Text`) preserves **emphasis** (bold/italic/underline), **colour**,
+**font family + size**, and **paragraph alignment** — verified by `WriterOdtTest`.
 
 ### Loading
 
