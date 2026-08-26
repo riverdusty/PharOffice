@@ -18,6 +18,8 @@ Class {
 		'alignCenterButton',
 		'alignRightButton',
 		'alignJustifyButton',
+		'openOdtButton',
+		'saveOdtButton',
 		'statusLabel',
 		'currentFamily',
 		'currentSize',
@@ -98,6 +100,8 @@ WriterPresenter >> connectPresenters [
 	openButton action: [ self openDocument ].
 	saveButton action: [ self saveDocument ].
 	saveAsButton action: [ self saveDocumentAs ].
+	openOdtButton action: [ self openOdt ].
+	saveOdtButton action: [ self saveOdt ].
 	boldButton action: [ self toggleEmphasis: #bold ].
 	italicButton action: [ self toggleEmphasis: #italic ].
 	underlineButton action: [ self toggleEmphasis: #underlined ].
@@ -127,29 +131,32 @@ WriterPresenter >> defaultLayout [
 
 	^ SpBoxLayout newTopToBottom
 		  add: (SpBoxLayout newLeftToRight
-				   spacing: 3;
+				   spacing: 4;
 				   add: newButton expand: false;
 				   add: openButton expand: false;
 				   add: saveButton expand: false;
 				   add: saveAsButton expand: false;
-				   add: (self newLabel label: '     Align:') expand: false;
-				   add: alignLeftButton expand: false;
-				   add: alignCenterButton expand: false;
-				   add: alignRightButton expand: false;
-				   add: alignJustifyButton expand: false;
+				   add: (self newLabel label: '   ODF:') expand: false;
+				   add: openOdtButton expand: false;
+				   add: saveOdtButton expand: false;
 				   addLast: (self newLabel label: '');
 				   yourself)
 		  expand: false;
 		  add: (SpBoxLayout newLeftToRight
-				   spacing: 3;
+				   spacing: 4;
 				   add: fontList expand: false;
 				   add: sizeList expand: false;
 				   add: (self newLabel label: ' ') expand: false;
-				   add: boldButton expand: false;
-				   add: italicButton expand: false;
-				   add: underlineButton expand: false;
-				   add: (self newLabel label: '     Colour:') expand: false;
+				   add: boldButton width: 32;
+				   add: italicButton width: 32;
+				   add: underlineButton width: 32;
+				   add: (self newLabel label: '   Colour:') expand: false;
 				   add: colorList expand: false;
+				   add: (self newLabel label: '   Align:') expand: false;
+				   add: alignLeftButton width: 32;
+				   add: alignCenterButton width: 32;
+				   add: alignRightButton width: 32;
+				   add: alignJustifyButton width: 32;
 				   addLast: (self newLabel label: '');
 				   yourself)
 		  expand: false;
@@ -182,6 +189,14 @@ WriterPresenter >> initializePresenters [
 		                label: 'Save As…';
 		                help: 'Save As';
 		                yourself.
+	openOdtButton := self newButton
+		                 label: 'Open ODF…';
+		                 help: 'Open an OpenDocument .odt file';
+		                 yourself.
+	saveOdtButton := self newButton
+		                 label: 'Save as ODF…';
+		                 help: 'Export to an OpenDocument .odt file';
+		                 yourself.
 
 	fontList := self newDropList.
 	fontList
@@ -210,19 +225,19 @@ WriterPresenter >> initializePresenters [
 		                   yourself.
 
 	alignLeftButton := self newButton
-		                   label: 'Left';
+		                   label: 'L';
 		                   help: 'Align left';
 		                   yourself.
 	alignCenterButton := self newButton
-		                     label: 'Center';
+		                     label: 'C';
 		                     help: 'Align center';
 		                     yourself.
 	alignRightButton := self newButton
-		                    label: 'Right';
+		                    label: 'R';
 		                    help: 'Align right';
 		                    yourself.
 	alignJustifyButton := self newButton
-		                      label: 'Justify';
+		                      label: 'J';
 		                      help: 'Justify';
 		                      yourself.
 
@@ -243,7 +258,7 @@ WriterPresenter >> initializeWindow: aWindow [
 
 	aWindow
 		title: 'PharOffice Writer';
-		initialExtent: 860 @ 640.
+		initialExtent: 1000 @ 640.
 	aWindow whenOpenedDo: [
 			self refreshTitle.
 			bodyText takeKeyboardFocus ]
@@ -294,6 +309,22 @@ WriterPresenter >> openDocument [
 ]
 
 { #category : 'as yet unclassified' }
+WriterPresenter >> openOdt [
+
+	| dialog ref |
+	self confirmDiscardIfDirty ifFalse: [ ^ self ].
+	dialog := SpFileDialog newApplication: self application.
+	dialog
+		title: 'Open ODF Document';
+		beOpenFile.
+	ref := dialog openModal.
+	ref ifNil: [ ^ self ].
+	[ self loadDocument: (WriterDocument openOdt: ref) ]
+		on: Error
+		do: [ :e | UIManager default inform: 'Could not open ODF:' , String cr , (e messageText ifNil: [ e class name ]) ]
+]
+
+{ #category : 'as yet unclassified' }
 WriterPresenter >> refreshTitle [
 
 	self withWindowDo: [ :w |
@@ -331,6 +362,28 @@ WriterPresenter >> saveDocumentAs [
 	document title: ref basenameWithoutExtension.
 	document filePath: ref.
 	self saveDocument
+]
+
+{ #category : 'as yet unclassified' }
+WriterPresenter >> saveOdt [
+	"Export the current document to an .odt (interchange). Does not change the
+	internal filePath / .paw binding."
+
+	| dialog ref |
+	dialog := SpFileDialog newApplication: self application.
+	dialog
+		title: 'Save as ODF';
+		beSaveFile.
+	ref := dialog openModal.
+	ref ifNil: [ ^ self ].
+	ref := ref withExtension: 'odt'.
+	self syncDocumentFromEditor.
+	[ document exportOdtTo: ref ]
+		on: Error
+		do: [ :e |
+				UIManager default inform: 'ODF export failed:' , String cr , (e messageText ifNil: [ e class name ]).
+				^ self ].
+	UIManager default inform: 'Exported to ' , ref basename
 ]
 
 { #category : 'as yet unclassified' }

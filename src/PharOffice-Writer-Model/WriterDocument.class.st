@@ -42,6 +42,26 @@ WriterDocument class >> new [
 ]
 
 { #category : 'as yet unclassified' }
+WriterDocument class >> openOdt: aReference [
+	"Load an .odt into a WriterDocument. Uses POD's asPharoText (full formatting)
+	when available, else falls back to plain text today -- so Open works now and
+	upgrades automatically once PODTextDocument>>asPharoText lands."
+
+	| ref pod title body doc |
+	ref := aReference asFileReference.
+	pod := PODDocument fromFile: ref.
+	body := (pod respondsTo: #asPharoText)
+		        ifTrue: [ pod asPharoText ]
+		        ifFalse: [ pod text asText ].
+	title := (pod metadata title ifNil: [ '' ]) ifEmpty: [ ref basenameWithoutExtension ].
+	doc := self new.
+	doc title: title.
+	doc setBody: body.
+	doc markClean.
+	^ doc
+]
+
+{ #category : 'as yet unclassified' }
 WriterDocument class >> title: aString body: aText [
 
 	^ self new
@@ -83,6 +103,19 @@ WriterDocument >> characterCount [
 WriterDocument >> displayName [
 
 	^ title ifNil: [ 'Untitled' ]
+]
+
+{ #category : 'as yet unclassified' }
+WriterDocument >> exportOdtTo: aReference [
+	"Write this document's styled body to an ODF .odt file via the POD engine.
+	The model owns the POD call; the UI just supplies the path (already synced
+	from the editor). ODF is interchange only -- filePath (the internal .paw)
+	is left untouched."
+
+	| ref |
+	ref := aReference asFileReference.
+	PODTextDocument saveText: body titled: (title ifNil: [ 'Untitled' ]) toFile: ref.
+	^ ref
 ]
 
 { #category : 'as yet unclassified' }
